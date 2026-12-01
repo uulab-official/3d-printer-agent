@@ -5654,6 +5654,10 @@
       // Studio plates: other plates drawn beside the current one, and a click on one of them.
       this.plates = null;
       this.onPlateClick = null;
+      // Dimension tags: which ones can be edited in place, and what a click on one does.
+      this.dimensionHits = [];
+      this.dimensionEditable = null;
+      this.onDimensionClick = null;
       this.afterMesh = null;
       this.previous = null;
       this.lastMesh = null;
@@ -5668,7 +5672,12 @@
         canvas.classList.add("dragging");
       });
       canvas.addEventListener("pointermove", (event) => {
-        if (!this.drag) return;
+        if (!this.drag) {
+          const rect = canvas.getBoundingClientRect();
+          const hit = this.dimensionAt(event.clientX - rect.left, event.clientY - rect.top);
+          canvas.classList.toggle("over-dimension", Boolean(hit?.editable));
+          return;
+        }
         this.yaw += (event.clientX - this.drag.x) * 0.009;
         this.elevation = Math.max(0, Math.min(Math.PI / 2, this.elevation + (event.clientY - this.drag.y) * 0.008));
         this.markView("custom");
@@ -5680,9 +5689,13 @@
         const press = this.press;
         this.press = null;
         endDrag();
-        if (!press || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4 || typeof this.onPlateClick !== "function") return;
+        if (!press || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) return;
         const rect = canvas.getBoundingClientRect();
-        const hit = this.plateAt(event.clientX - rect.left, event.clientY - rect.top);
+        const x = event.clientX - rect.left, y = event.clientY - rect.top;
+        const dimension = this.dimensionAt(x, y);
+        if (dimension?.editable && typeof this.onDimensionClick === "function") { this.onDimensionClick(dimension); return; }
+        if (typeof this.onPlateClick !== "function") return;
+        const hit = this.plateAt(x, y);
         if (hit !== null) this.onPlateClick(hit);
       });
       canvas.addEventListener("pointercancel", endDrag);
@@ -5730,6 +5743,11 @@
       } : null;
       if (this.mesh) this.frame();
       this.requestDraw();
+    }
+
+    dimensionAt(x, y) {
+      // The dimension tag under a canvas point (CSS pixels), if any.
+      return (this.dimensionHits || []).find((hit) => Math.abs(x - hit.x) <= hit.width / 2 + 3 && Math.abs(y - hit.y) <= hit.height / 2 + 3) || null;
     }
 
     plateAt(x, y) {
@@ -6014,6 +6032,7 @@
         place(byGap(-1), -1);
       }
       this.plateHits = [];
+      this.dimensionHits = [];
       const nearCamera = (corners) => corners.some((corner) => distance - project(corner)[2] < distance * 0.35);
       for (const plate of others) if (!nearCamera(MeshViewer.boxCorners(plate.box))) this.drawBed(ctx, project, plate.box, { label: plate.label, dim: true });
       if (box) this.drawBed(ctx, project, box, { label: this.plates?.label, current: Boolean(this.plates) });
@@ -6262,15 +6281,15 @@
     const ce = Math.cos(this.elevation);
     const facing = [ce * Math.sin(this.yaw), ce * Math.cos(this.yaw), Math.sin(this.elevation)];
     const lines = [
-      [[x0, nearY + outY, z0], [x1, nearY + outY, z0], x1 - x0, facing[0]],
-      [[nearX + outX, y0, z0], [nearX + outX, y1, z0], y1 - y0, facing[1]],
-      [[farX - outX, nearY + outY, z0], [farX - outX, nearY + outY, z1], z1 - z0, facing[2]],
+      [[x0, nearY + outY, z0], [x1, nearY + outY, z0], x1 - x0, facing[0], 0],
+      [[nearX + outX, y0, z0], [nearX + outX, y1, z0], y1 - y0, facing[1], 1],
+      [[farX - outX, nearY + outY, z0], [farX - outX, nearY + outY, z1], z1 - z0, facing[2], 2],
     ].filter((line) => Math.abs(line[3]) < 0.9);
     ctx.save();
     ctx.font = "600 11px Pretendard, 'Apple SD Gothic Neo', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    for (const [start, end, length] of lines) {
+    for (const [start, end, length, , axis] of lines) {
       const a = project(start), b = project(end);
       if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 24) continue;
       ctx.strokeStyle = "#e0662f"; ctx.lineWidth = 1.2;
@@ -6286,9 +6305,12 @@
       }
       const label = format(length), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const widthText = ctx.measureText(label).width + 10;
-      ctx.fillStyle = "#fffffff0"; ctx.strokeStyle = "#f2b79c"; ctx.lineWidth = 1;
+      const editable = typeof this.dimensionEditable === "function" && Boolean(this.dimensionEditable(axis, length));
+      // An editable tag has a firmer outline; a click on it opens an in-place editor.
+      ctx.fillStyle = "#fffffff0"; ctx.strokeStyle = editable ? "#e0662f" : "#f2b79c"; ctx.lineWidth = editable ? 1.4 : 1;
       ctx.beginPath(); ctx.roundRect(mid[0] - widthText / 2, mid[1] - 9, widthText, 18, 5); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#b5481b"; ctx.fillText(label, mid[0], mid[1] + 0.5);
+      this.dimensionHits.push({ axis, length, editable, x: mid[0], y: mid[1], width: widthText, height: 18 });
     }
     ctx.restore();
   };
@@ -6375,6 +6397,89 @@
   $("reset-view").addEventListener("click", () => viewer.reset());
   viewer.afterMesh = () => updateBedFit();
   viewer.onPlateClick = (slot) => switchPlate(plates.current + slot);
+
+  // In-place dimension editing: a dimension tag on the model whose measured length is exactly
+  // a millimetre field of the current draft opens a small editor over the tag. The new value
+  // goes into that field through the same change path as typing (history, live preview, and
+  // any generated file stops looking current). Other tags (a text-sized length, a keycap's
+  // units, a stale mesh) stay plain labels.
+  const DIMENSION_KEYS = [["width"], ["depth", "width"], ["height"]];
+  const DIMENSION_AXIS_NAMES = ["가로", "세로", "높이"];
+
+  function dimensionField(axis, length) {
+    const template = state.templates.find((item) => item.id === state.template);
+    if (!template || state.workflowBusy || $("view-models").hidden) return null;
+    for (const key of DIMENSION_KEYS[axis] || []) {
+      const input = $(`parameter-${key}`), definition = fields[key];
+      if (!input || input.disabled || !template.editable_fields.includes(key) || !definition || (definition.unit ?? "mm") !== "mm") continue;
+      if (Number.isFinite(input.valueAsNumber) && Math.abs(input.valueAsNumber - length) <= 0.05) return { key, input, definition };
+    }
+    return null;
+  }
+
+  const dimensionEditor = (() => {
+    const input = node("input", "dimension-editor");
+    input.id = "dimension-editor";
+    input.type = "number";
+    input.step = "any";
+    input.inputMode = "decimal";
+    input.hidden = true;
+    $("preview-stage").append(input);
+    return input;
+  })();
+  let dimensionEditing = null;
+
+  function closeDimensionEditor(commit) {
+    const editing = dimensionEditing;
+    if (!editing) return;
+    dimensionEditing = null;
+    const value = dimensionEditor.valueAsNumber;
+    dimensionEditor.hidden = true;
+    dimensionEditor.classList.remove("is-invalid");
+    if (!commit) { $("model-canvas").focus({ preventScroll: true }); return; }
+    const { key, input, definition } = editing;
+    if (!Number.isFinite(value) || value < definition.min || value > definition.max || input.disabled) return;
+    if (Number.isFinite(input.valueAsNumber) && Math.abs(input.valueAsNumber - value) < 1e-9) return;
+    input.value = String(value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  function openDimensionEditor(hit) {
+    const field = dimensionField(hit.axis, hit.length);
+    if (!field) return false;
+    if (dimensionEditing) closeDimensionEditor(true);
+    dimensionEditing = field;
+    const canvasRect = $("model-canvas").getBoundingClientRect(), stageRect = $("preview-stage").getBoundingClientRect();
+    const label = `${DIMENSION_AXIS_NAMES[hit.axis]} · ${fieldNames[field.key] || field.key}`;
+    dimensionEditor.min = field.definition.min;
+    dimensionEditor.max = field.definition.max;
+    dimensionEditor.value = field.input.value;
+    dimensionEditor.setAttribute("aria-label", `${label} (${field.definition.min}~${field.definition.max} mm)`);
+    dimensionEditor.title = `${label}: ${field.definition.min}~${field.definition.max} mm · Enter 적용 · Esc 취소`;
+    dimensionEditor.style.left = `${canvasRect.left - stageRect.left + hit.x}px`;
+    dimensionEditor.style.top = `${canvasRect.top - stageRect.top + hit.y}px`;
+    dimensionEditor.hidden = false;
+    dimensionEditor.focus({ preventScroll: true });
+    dimensionEditor.select();
+    return true;
+  }
+
+  viewer.dimensionEditable = (axis, length) => Boolean(dimensionField(axis, length));
+  viewer.onDimensionClick = (hit) => openDimensionEditor(hit);
+  dimensionEditor.addEventListener("input", () => {
+    const value = dimensionEditor.valueAsNumber, field = dimensionEditing;
+    dimensionEditor.classList.toggle("is-invalid", Boolean(field) && (!Number.isFinite(value) || value < field.definition.min || value > field.definition.max));
+  });
+  dimensionEditor.addEventListener("keydown", (event) => {
+    event.stopPropagation();  // the viewport's arrow/zoom keys and the draft undo stay out of the box
+    if (event.key === "Escape") { event.preventDefault(); closeDimensionEditor(false); return; }
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    if (dimensionEditor.classList.contains("is-invalid")) return;  // stays open until the value is in range
+    closeDimensionEditor(true);
+    $("model-canvas").focus({ preventScroll: true });
+  });
+  dimensionEditor.addEventListener("blur", () => closeDimensionEditor(!dimensionEditor.classList.contains("is-invalid")));
   $("plate-add").addEventListener("click", () => addPlate());
   document.querySelectorAll("[data-example-set]").forEach((button) => button.addEventListener("click", () => loadExamples(button.dataset.exampleSet)));
   $("preview-bed").addEventListener("change", (event) => chooseBed(event.target.value));
