@@ -198,3 +198,78 @@ test('dimension changes undo and redo like a design tool, and a new template sta
   await expect(undo).toBeDisabled();
   await expect(redo).toBeDisabled();
 });
+
+async function dimensionTags(page) {
+  // The tag text is drawn in one colour (#b5481b); group its pixels into one centre per tag.
+  return page.locator('#model-canvas').evaluate((canvas) => {
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+    const scale = canvas.width / canvas.clientWidth, groups = [];
+    for (let y = 0; y < canvas.height; y += 2) for (let x = 0; x < canvas.width; x += 2) {
+      const i = (y * canvas.width + x) * 4;
+      if (Math.abs(data[i] - 0xb5) > 6 || Math.abs(data[i + 1] - 0x48) > 6 || Math.abs(data[i + 2] - 0x1b) > 6) continue;
+      const group = groups.find((g) => Math.abs(g.x / g.n - x) < 40 * scale && Math.abs(g.y / g.n - y) < 12 * scale);
+      if (group) { group.x += x; group.y += y; group.n += 1; } else groups.push({ x, y, n: 1 });
+    }
+    return groups.filter((g) => g.n > 4).map((g) => ({ x: g.x / g.n / scale, y: g.y / g.n / scale }));
+  });
+}
+
+async function openTag(page, axisName) {
+  const editor = page.locator('#dimension-editor');
+  const box = await page.locator('#model-canvas').boundingBox();
+  for (const tag of await dimensionTags(page)) {
+    await page.mouse.click(box.x + tag.x, box.y + tag.y);
+    if (await editor.isVisible() && (await editor.getAttribute('aria-label')).startsWith(axisName)) return editor;
+    if (await editor.isVisible()) await editor.press('Escape');
+  }
+  return null;
+}
+
+test('a dimension tag on the model edits its field in place', async ({ page }) => {
+  // The same change path as typing: the field, the live preview and the draft history follow.
+  const caption = page.locator('#preview-caption');
+  await expect(caption).toContainText('120 × 80 × 35 mm', { timeout: 20_000 });
+  await expect.poll(async () => (await dimensionTags(page)).length).toBeGreaterThanOrEqual(3);
+
+  let editor = await openTag(page, '가로');
+  expect(editor).not.toBeNull();
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue('120');
+  await editor.fill('150');
+  await editor.press('Enter');
+  await expect(editor).toBeHidden();
+  await expect(page.locator('#parameter-width')).toHaveValue('150');
+  await expect(caption).toContainText('150 × 80 × 35 mm', { timeout: 20_000 });
+
+  // Escape keeps the old value; an out-of-range value is not applied.
+  editor = await openTag(page, '높이');
+  expect(editor).not.toBeNull();
+  await editor.fill('99');
+  await editor.press('Escape');
+  await expect(editor).toBeHidden();
+  await expect(page.locator('#parameter-height')).toHaveValue('35');
+  editor = await openTag(page, '세로');
+  expect(editor).not.toBeNull();
+  await editor.fill('99999');
+  await editor.press('Enter');
+  await expect(editor).toBeVisible();
+  await expect(editor).toHaveClass(/is-invalid/);
+  await editor.press('Escape');
+  await expect(page.locator('#parameter-depth')).toHaveValue('80');
+
+  await page.waitForTimeout(700);
+  await page.locator('#draft-undo').click();
+  await expect(page.locator('#parameter-width')).toHaveValue('120');
+
+  // A length that is not a millimetre field (a name tag follows its text) stays a plain label.
+  await page.locator('.template-card[data-template="name_tag"]').click();
+  const confirm = page.locator('#model-confirm-replace');
+  if (await confirm.isVisible()) await confirm.click();
+  await expect(caption).not.toContainText('120 × 80', { timeout: 20_000 });
+  await expect.poll(async () => (await dimensionTags(page)).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+  const box = await page.locator('#model-canvas').boundingBox();
+  for (const tag of await dimensionTags(page)) {
+    await page.mouse.click(box.x + tag.x, box.y + tag.y);
+    await expect(page.locator('#dimension-editor')).toBeHidden();
+  }
+});

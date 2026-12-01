@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.47.0 — 2026-12-01
+
+- **Edit a dimension on the model.** A dimension tag in the 3D view whose measured length is exactly a millimetre field of the current draft (a tray's width, a cup's diameter, a hook's height…) has a firmer outline and a text cursor; clicking it opens a small editor over the tag. Enter or clicking away applies the value, Esc cancels, and a value outside the field's range stays in the editor marked red. The value goes into the same field through the same change path as typing, so the live preview, the draft history (undo) and the generated-file state follow. Lengths that are not a field (a name tag's size follows its text, a keycap's width is in key units) or a mesh that no longer matches the fields stay plain labels.
+
 ## 0.46.0 — 2026-11-26
 
 - **Undo and redo.** The studio header has 되돌리기 and 다시 하기 buttons, and ⌘/Ctrl+Z, ⇧⌘/Ctrl+Shift+Z (or Ctrl+Y) step through the current draft's dimension, text and colour changes. A pause ends a step, so a held − / + button or a slider drag is one step; an edit after an undo drops the redo branch; up to 100 steps are kept. Restored values go through the same change path as typing, so the live preview follows them and an older generated file never looks current. Choosing another template, plate, plan or pasted setting starts a new history. Inside a text or number box the browser's own undo still applies; the buttons are disabled while work is running.

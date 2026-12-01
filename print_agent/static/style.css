@@ -1479,3 +1479,9 @@ body.studio-health-open:has(#view-models:not([hidden])) main > .workspace-health
 .studio-history svg { stroke-linejoin: round; }
 .studio-icon-button:disabled { opacity: .35; cursor: default; background: transparent; color: #b9bec7; }
 .studio-icon-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+/* In-place dimension editing: an editable tag shows a pointer, and the editor sits over it. */
+#model-canvas.over-dimension { cursor: text; }
+.dimension-editor { position: absolute; z-index: 6; width: 84px; height: 26px; padding: 0 8px; transform: translate(-50%, -50%); border: 1.5px solid #e0662f; border-radius: 6px; background: #fff; color: #b5481b; font: 600 12px/1 Pretendard, "Apple SD Gothic Neo", sans-serif; text-align: center; box-shadow: 0 6px 18px #0000004d; }
+.dimension-editor:focus { outline: 2px solid #f2b79c; outline-offset: 1px; }
+.dimension-editor.is-invalid { border-color: #d64545; color: #d64545; background: #fff4f4; }
