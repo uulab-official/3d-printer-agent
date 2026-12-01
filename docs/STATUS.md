@@ -6,7 +6,7 @@ Canonical repository: [uulab-official/3d-printer-agent](https://github.com/uulab
 
 ## Implemented
 
-Version 0.47 lets a dimension tag on the 3D model be clicked and edited in place when its measured length is exactly a millimetre field of the draft; the value goes through the same change path as typing. Not yet published.
+Version 0.47 lets a dimension tag on the 3D model be clicked and edited in place when its measured length is exactly a millimetre field of the draft; the value goes through the same change path as typing. Published as [v0.47.0](https://github.com/uulab-official/3d-printer-agent/releases/tag/v0.47.0) on 2026-12-01 from `3e3e541`.
 
 Version 0.46 adds undo and redo for the current draft (header buttons and ⌘/Ctrl+Z, ⇧⌘/Ctrl+Shift+Z): dimension, text and colour changes step back and forward through the same change path as typing, so the live preview follows and no older file looks current. Published as [v0.46.0](https://github.com/uulab-official/3d-printer-agent/releases/tag/v0.46.0) on 2026-11-27 from `7a892bb`.
 

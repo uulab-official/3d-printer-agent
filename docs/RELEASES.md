@@ -1,27 +1,34 @@
 # 검증된 패키지의 릴리스 배포
 
-**[v0.46.0 공개 릴리스](https://github.com/uulab-official/3d-printer-agent/releases/tag/v0.46.0)**가
-2026-11-27 **05:55:34 UTC**에 게시됐습니다. 소스와 tag는
-[`7a892bbe6844453a26ab1a5c404761a8eabf2d59`](https://github.com/uulab-official/3d-printer-agent/commit/7a892bbe6844453a26ab1a5c404761a8eabf2d59)이며,
+**[v0.47.0 공개 릴리스](https://github.com/uulab-official/3d-printer-agent/releases/tag/v0.47.0)**가
+2026-12-01 **07:39:23 UTC**에 게시됐습니다. 소스와 tag는
+[`3e3e541676135bfabbbb200dab0afab0cacb1aa8`](https://github.com/uulab-official/3d-printer-agent/commit/3e3e541676135bfabbbb200dab0afab0cacb1aa8)이며,
 아래 세 검증을 통과한 원본 wheel과 검증 보고서 등 **7개 자산**을 포함합니다.
-[실제 승격 실행](https://github.com/uulab-official/3d-printer-agent/actions/runs/45948600310)과 [검증 기록](VERIFICATION.md)에서 결과와 범위를 확인할 수 있습니다.
+[실제 승격 실행](https://github.com/uulab-official/3d-printer-agent/actions/runs/46600056229)과 [검증 기록](VERIFICATION.md)에서 결과와 범위를 확인할 수 있습니다.
 릴리스 파일은 Actions의 단기 보관 산출물과 구분합니다.
 
-배포 wheel은 `3d_printer_agent_local-0.46.0-py3-none-any.whl`, **415,490바이트**이며
-SHA-256은 `6cf7064151d442d2bb0dcbe9bf6b27ccd30c0843bd6c439f32bdcf8276127191`입니다.
+배포 wheel은 `3d_printer_agent_local-0.47.0-py3-none-any.whl`, **417,277바이트**이며
+SHA-256은 `1e1c662d7a7fe031912395f644bc88bcf09f138f2d956c80a895d3c88d8ea016`입니다.
 이 값은 릴리스 내부 wheel의 해시이며 Actions가 묶은 외부 ZIP의 해시와 다릅니다.
 
 | 같은 main 소스의 검증 | 관측 결과 |
 |---|---|
-| [앱 CI](https://github.com/uulab-official/3d-printer-agent/actions/runs/45947074909) | 성공(실행 차수 1). Python **880개**·컨트롤러 **232개**·Chromium **156개** 통과 |
-| [설치 패키지](https://github.com/uulab-official/3d-printer-agent/actions/runs/45947075365) | 같은 wheel을 설치한 Ubuntu 24.04·macOS 15·Windows 2025에서 각각 **414개** 통과 |
-| [Native Bambu](https://github.com/uulab-official/3d-printer-agent/actions/runs/45947074920) | Linux Studio `02.09.01.70`의 기존 경로와 품질별 비교 단계 통과 |
+| [앱 CI](https://github.com/uulab-official/3d-printer-agent/actions/runs/46598109391) | 성공(실행 차수 1). Python **880개**·컨트롤러 **232개**·Chromium **158개** 통과 |
+| [설치 패키지](https://github.com/uulab-official/3d-printer-agent/actions/runs/46598109319) | 같은 wheel을 설치한 Ubuntu 24.04·macOS 15·Windows 2025에서 각각 **414개** 통과 |
+| [Native Bambu](https://github.com/uulab-official/3d-printer-agent/actions/runs/46598109488) | Linux Studio `02.09.01.70`의 기존 경로와 품질별 비교 단계 통과 |
 
-v0.46.0은 스튜디오 초안에 되돌리기·다시 하기를 더한 릴리스입니다(PR #46). 헤더 버튼과 ⌘/Ctrl+Z, ⇧⌘/Ctrl+Shift+Z(Ctrl+Y)로
-현재 초안의 치수·글자·색 변경을 앞뒤로 오가며, 복원한 값은 입력과 같은 변경 경로를 거쳐 실시간 미리보기가 따라오고 이전 파일이 현재 것처럼 보이지 않습니다.
+v0.47.0은 3D 뷰의 치수 태그를 눌러 그 자리에서 값을 고치는 릴리스입니다(PR #47). 잰 길이가 현재 초안의 mm 필드와 정확히 같은 태그만 편집되며,
+값은 입력과 같은 변경 경로를 거쳐 실시간 미리보기·되돌리기·생성 파일 상태가 따라옵니다.
 세 workflow와 승격 모두 실행 차수 1로 통과했습니다(먼저 끝난 게이트가 부른 두 승격 실행은 게시 없이 끝났습니다). 공개 자산 7개를 인증 없이 다시
 내려받아 wheel·`SHA256SUMS`·영수증의 해시가 일치하고, 근거 JSON의 보고서 해시가 내려받은 세 보고서와 같으며, 근거·영수증·보고서의 소스 커밋이
 tag 커밋과 같고 보고서의 414개 검사가 모두 통과 상태임을 확인했습니다. 이후 문서 갱신은 릴리스 tag와 파일을 바꾸지 않습니다.
+
+### 이전 릴리스 v0.46.0
+
+[v0.46.0](https://github.com/uulab-official/3d-printer-agent/releases/tag/v0.46.0)은 2026-11-27 **05:55:34 UTC**에 [`7a892bb`](https://github.com/uulab-official/3d-printer-agent/commit/7a892bbe6844453a26ab1a5c404761a8eabf2d59)에서
+게시됐습니다. wheel **415,490바이트**, SHA-256 `6cf7064151d442d2bb0dcbe9bf6b27ccd30c0843bd6c439f32bdcf8276127191`.
+[앱 CI](https://github.com/uulab-official/3d-printer-agent/actions/runs/45947074909)(Python 880·컨트롤러 232·Chromium 156), [설치 패키지](https://github.com/uulab-official/3d-printer-agent/actions/runs/45947075365)(세 OS 각 414개),
+[Native](https://github.com/uulab-official/3d-printer-agent/actions/runs/45947074920)가 같은 커밋에서 통과했습니다.
 
 ### 이전 릴리스 v0.45.0
 
